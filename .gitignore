@@ -1,0 +1,34 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+ios/Pods/
+ios/.symlinks/
+android/.gradle/
+android/local.properties
+macos/Pods/
+windows/flutter/ephemeral/
+linux/flutter/ephemeral/
+web/sqlite3.wasm
+web/drift_worker.js
+**/*.iml
+**/*.log
+
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local data
+*.sqlite
+*.sqlite3
+*.db
+!**/fixtures/*.db

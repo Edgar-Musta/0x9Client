@@ -1,0 +1,10 @@
+{
+  "name": "0x9POS",
+  "short_name": "0x9POS",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F8F9FA",
+  "theme_color": "#151A23",
+  "description": "Offline-first point of sale and ERP for Uganda.",
+  "orientation": "any"
+}

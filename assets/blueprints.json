@@ -1,0 +1,1563 @@
+{
+  "version": 1,
+  "currency": "UGX",
+  "country": "UG",
+  "timezone": "Africa/Kampala",
+  "bases": {
+    "retail": {
+      "terms": {
+        "product": { "singular": "Product", "plural": "Products" },
+        "category": { "singular": "Category", "plural": "Categories" },
+        "customer": { "singular": "Customer", "plural": "Customers" },
+        "order": { "singular": "Sale", "plural": "Sales" },
+        "order_item": { "singular": "Item", "plural": "Items" },
+        "unit_space": { "singular": "Register", "plural": "Registers" },
+        "staff": { "singular": "Staff", "plural": "Staff" },
+        "supplier": { "singular": "Supplier", "plural": "Suppliers" },
+        "branch": { "singular": "Branch", "plural": "Branches" },
+        "stock": { "singular": "Stock", "plural": "Stock" },
+        "purchase": { "singular": "Purchase Order", "plural": "Purchase Orders" },
+        "expense": { "singular": "Expense", "plural": "Expenses" },
+        "register_shift": { "singular": "Shift", "plural": "Shifts" },
+        "price_tier": { "singular": "Price Tier", "plural": "Price Tiers" },
+        "payment": { "singular": "Payment", "plural": "Payments" }
+      },
+      "workflow": [
+        {
+          "key": "draft",
+          "name": "Draft",
+          "color": "slate",
+          "sort_order": 10,
+          "is_initial": true,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "confirmed",
+          "name": "Confirmed",
+          "color": "blue",
+          "sort_order": 20,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": { "print_ticket_on_enter": true }
+        },
+        {
+          "key": "fulfilled",
+          "name": "Fulfilled",
+          "color": "green",
+          "sort_order": 30,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": { "deduct_stock_on_enter": true }
+        },
+        {
+          "key": "paid",
+          "name": "Paid",
+          "color": "green",
+          "sort_order": 40,
+          "is_initial": false,
+          "is_terminal_paid": true,
+          "triggers": { "is_terminal": true }
+        },
+        {
+          "key": "cancelled",
+          "name": "Cancelled",
+          "color": "red",
+          "sort_order": 50,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": { "is_terminal": true, "allow_editing": false }
+        }
+      ],
+      "payments": [
+        {
+          "code": "cash",
+          "name": "Cash",
+          "type": "cash",
+          "requires_reference": false,
+          "ledger_account_code": "1000",
+          "icon": "payments",
+          "sort_order": 10,
+          "is_active": true
+        },
+        {
+          "code": "mtn_momo",
+          "name": "MTN Mobile Money",
+          "type": "mobile_money",
+          "requires_reference": true,
+          "ledger_account_code": "1010",
+          "icon": "phone_android",
+          "sort_order": 20,
+          "is_active": true
+        },
+        {
+          "code": "airtel_money",
+          "name": "Airtel Money",
+          "type": "mobile_money",
+          "requires_reference": true,
+          "ledger_account_code": "1011",
+          "icon": "phone_iphone",
+          "sort_order": 30,
+          "is_active": true
+        },
+        {
+          "code": "bank_card",
+          "name": "Bank / Card",
+          "type": "card",
+          "requires_reference": true,
+          "ledger_account_code": "1020",
+          "icon": "credit_card",
+          "sort_order": 40,
+          "is_active": true
+        },
+        {
+          "code": "customer_credit",
+          "name": "Customer Credit",
+          "type": "credit",
+          "requires_reference": false,
+          "ledger_account_code": "1100",
+          "icon": "account_balance_wallet",
+          "sort_order": 50,
+          "is_active": true
+        },
+        {
+          "code": "loyalty_points",
+          "name": "Loyalty Points",
+          "type": "loyalty",
+          "requires_reference": false,
+          "ledger_account_code": "2200",
+          "icon": "stars",
+          "sort_order": 60,
+          "is_active": true
+        }
+      ],
+      "taxes": [
+        {
+          "code": "vat_18",
+          "name": "VAT 18%",
+          "rate_percent": 18,
+          "is_inclusive": true,
+          "efris_code": "VAT18",
+          "is_default": true
+        },
+        {
+          "code": "exempt",
+          "name": "VAT Exempt",
+          "rate_percent": 0,
+          "is_inclusive": false,
+          "efris_code": "EXEMPT",
+          "is_default": false
+        },
+        {
+          "code": "zero_rated",
+          "name": "Zero Rated",
+          "rate_percent": 0,
+          "is_inclusive": false,
+          "efris_code": "ZERO",
+          "is_default": false
+        }
+      ],
+      "price_tiers": [
+        { "code": "retail", "name": "Retail", "sort_order": 10, "is_default": true },
+        { "code": "wholesale", "name": "Wholesale", "sort_order": 20, "is_default": false },
+        { "code": "vip", "name": "VIP", "sort_order": 30, "is_default": false }
+      ],
+      "custom_fields": [],
+      "templates": [
+        {
+          "kind": "receipt_58",
+          "name": "58mm Thermal Receipt",
+          "paper_size": "58mm",
+          "is_default": true,
+          "layout": {
+            "blocks": [
+              { "type": "header", "text": "{{tenant.name}}", "subtitle": "{{branch.name}}" },
+              { "type": "text", "text": "{{tenant.address}}" },
+              { "type": "text", "text": "TIN: {{tenant.tin}}" },
+              { "type": "divider" },
+              { "type": "heading", "text": "{{document.title}}" },
+              { "type": "meta_row", "label": "No", "value": "{{order.number}}" },
+              { "type": "meta_row", "label": "Date", "value": "{{order.date}}" },
+              { "type": "meta_row", "label": "Served by", "value": "{{staff.name}}" },
+              { "type": "divider" },
+              { "type": "items_table" },
+              { "type": "divider" },
+              { "type": "totals" },
+              { "type": "payments" },
+              { "type": "qr", "value": "{{efris.qr_code}}", "caption": "URA EFRIS" },
+              { "type": "footer", "text": "Thank you for your business" }
+            ]
+          }
+        },
+        {
+          "kind": "receipt_80",
+          "name": "80mm Thermal Receipt",
+          "paper_size": "80mm",
+          "is_default": true,
+          "layout": {
+            "blocks": [
+              { "type": "header", "text": "{{tenant.name}}", "subtitle": "{{branch.name}}" },
+              { "type": "text", "text": "{{tenant.address}}" },
+              { "type": "text", "text": "TIN: {{tenant.tin}}" },
+              { "type": "divider" },
+              { "type": "heading", "text": "{{document.title}}" },
+              { "type": "meta_row", "label": "Order", "value": "{{order.number}}" },
+              { "type": "meta_row", "label": "Date", "value": "{{order.date}}" },
+              { "type": "meta_row", "label": "Cashier", "value": "{{staff.name}}" },
+              { "type": "meta_row", "label": "Customer", "value": "{{customer.name}}" },
+              { "type": "divider" },
+              { "type": "items_table" },
+              { "type": "divider" },
+              { "type": "totals" },
+              { "type": "payments" },
+              { "type": "qr", "value": "{{efris.qr_code}}", "caption": "URA EFRIS" },
+              { "type": "footer", "text": "Thank you for your business" }
+            ]
+          }
+        },
+        {
+          "kind": "invoice_a4",
+          "name": "A4 Tax Invoice",
+          "paper_size": "A4",
+          "is_default": true,
+          "layout": {
+            "blocks": [
+              { "type": "header", "text": "{{tenant.name}}", "subtitle": "TAX INVOICE" },
+              { "type": "text", "text": "{{tenant.address}}" },
+              { "type": "text", "text": "TIN: {{tenant.tin}}  |  Tel: {{tenant.phone}}" },
+              { "type": "divider" },
+              { "type": "meta_row", "label": "Invoice No", "value": "{{order.number}}" },
+              { "type": "meta_row", "label": "Invoice Date", "value": "{{order.date}}" },
+              { "type": "meta_row", "label": "Customer", "value": "{{customer.name}}" },
+              { "type": "meta_row", "label": "Customer TIN", "value": "{{customer.tax_id}}" },
+              { "type": "divider" },
+              { "type": "items_table" },
+              { "type": "totals" },
+              { "type": "payments" },
+              { "type": "text", "text": "Payment terms: due on receipt" },
+              { "type": "qr", "value": "{{efris.qr_code}}", "caption": "Verify with URA" },
+              { "type": "footer", "text": "{{tenant.name}} — {{tenant.address}}" }
+            ]
+          }
+        },
+        {
+          "kind": "quotation_a4",
+          "name": "A4 Quotation",
+          "paper_size": "A4",
+          "is_default": true,
+          "layout": {
+            "blocks": [
+              { "type": "header", "text": "{{tenant.name}}", "subtitle": "QUOTATION" },
+              { "type": "text", "text": "{{tenant.address}}" },
+              { "type": "text", "text": "Tel: {{tenant.phone}}" },
+              { "type": "divider" },
+              { "type": "meta_row", "label": "Quotation No", "value": "{{order.number}}" },
+              { "type": "meta_row", "label": "Date", "value": "{{order.date}}" },
+              { "type": "meta_row", "label": "Prepared For", "value": "{{customer.name}}" },
+              { "type": "divider" },
+              { "type": "items_table" },
+              { "type": "totals" },
+              { "type": "text", "text": "This quotation is valid for 7 days from the date above." },
+              { "type": "footer", "text": "{{tenant.name}}" }
+            ]
+          }
+        },
+        {
+          "kind": "barcode_label",
+          "name": "Barcode Label 40×30mm",
+          "paper_size": "40x30mm",
+          "is_default": true,
+          "layout": {
+            "blocks": [
+              { "type": "barcode", "value": "{{product.barcode}}" },
+              { "type": "text", "text": "{{product.name}}" },
+              { "type": "text", "text": "{{product.price}}" },
+              { "type": "text", "text": "{{tenant.name}}" }
+            ]
+          }
+        }
+      ]
+    },
+    "food": {
+      "extends": "retail",
+      "terms": {
+        "product": { "singular": "Dish", "plural": "Dishes" },
+        "category": { "singular": "Menu Category", "plural": "Menu Categories" },
+        "customer": { "singular": "Guest", "plural": "Guests" },
+        "order": { "singular": "Order", "plural": "Orders" },
+        "order_item": { "singular": "Item", "plural": "Items" },
+        "unit_space": { "singular": "Table", "plural": "Tables" },
+        "staff": { "singular": "Waiter", "plural": "Waiters" }
+      },
+      "workflow": [
+        {
+          "key": "placed",
+          "name": "Order Placed",
+          "color": "blue",
+          "sort_order": 10,
+          "is_initial": true,
+          "is_terminal_paid": false,
+          "triggers": { "print_ticket_on_enter": true, "notify_kitchen": true }
+        },
+        {
+          "key": "preparing",
+          "name": "Preparing",
+          "color": "amber",
+          "sort_order": 20,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": { "notify_kitchen": true }
+        },
+        {
+          "key": "ready",
+          "name": "Ready",
+          "color": "green",
+          "sort_order": 30,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "served",
+          "name": "Served",
+          "color": "slate",
+          "sort_order": 40,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "paid",
+          "name": "Paid",
+          "color": "green",
+          "sort_order": 50,
+          "is_initial": false,
+          "is_terminal_paid": true,
+          "triggers": { "is_terminal": true, "deduct_stock_on_enter": true }
+        },
+        {
+          "key": "cancelled",
+          "name": "Cancelled",
+          "color": "red",
+          "sort_order": 60,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": { "is_terminal": true, "allow_editing": false }
+        }
+      ],
+      "custom_fields": [
+        {
+          "entity_type": "order",
+          "field_key": "special_instructions",
+          "label": "Special Instructions",
+          "data_type": "text",
+          "options": [],
+          "is_required": false,
+          "show_in_pos_grid": false,
+          "show_on_receipt": true,
+          "show_on_invoice": false,
+          "show_in_reports": false,
+          "sort_order": 10
+        },
+        {
+          "entity_type": "order_item",
+          "field_key": "special_instructions",
+          "label": "Item Notes",
+          "data_type": "text",
+          "options": [],
+          "is_required": false,
+          "show_in_pos_grid": false,
+          "show_on_receipt": true,
+          "show_on_invoice": false,
+          "show_in_reports": false,
+          "sort_order": 20
+        }
+      ]
+    },
+    "service": {
+      "extends": "retail",
+      "terms": {
+        "product": { "singular": "Service", "plural": "Services" },
+        "category": { "singular": "Service Category", "plural": "Service Categories" },
+        "customer": { "singular": "Client", "plural": "Clients" },
+        "order": { "singular": "Job", "plural": "Jobs" },
+        "order_item": { "singular": "Task", "plural": "Tasks" },
+        "unit_space": { "singular": "Bay", "plural": "Bays" },
+        "staff": { "singular": "Technician", "plural": "Technicians" },
+        "purchase": { "singular": "Supplier Order", "plural": "Supplier Orders" }
+      },
+      "workflow": [
+        {
+          "key": "received",
+          "name": "Received",
+          "color": "blue",
+          "sort_order": 10,
+          "is_initial": true,
+          "is_terminal_paid": false,
+          "triggers": { "print_ticket_on_enter": true }
+        },
+        {
+          "key": "diagnosing",
+          "name": "Diagnosing",
+          "color": "amber",
+          "sort_order": 20,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "awaiting_parts",
+          "name": "Awaiting Parts",
+          "color": "amber",
+          "sort_order": 30,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "in_progress",
+          "name": "In Progress",
+          "color": "blue",
+          "sort_order": 40,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "ready",
+          "name": "Ready",
+          "color": "green",
+          "sort_order": 50,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "collected",
+          "name": "Collected",
+          "color": "green",
+          "sort_order": 60,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": { "deduct_stock_on_enter": true }
+        },
+        {
+          "key": "paid",
+          "name": "Paid",
+          "color": "green",
+          "sort_order": 70,
+          "is_initial": false,
+          "is_terminal_paid": true,
+          "triggers": { "is_terminal": true }
+        },
+        {
+          "key": "cancelled",
+          "name": "Cancelled",
+          "color": "red",
+          "sort_order": 80,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": { "is_terminal": true, "allow_editing": false }
+        }
+      ],
+      "custom_fields": [
+        {
+          "entity_type": "order",
+          "field_key": "intake_notes",
+          "label": "Intake Notes",
+          "data_type": "text",
+          "options": [],
+          "is_required": false,
+          "show_in_pos_grid": false,
+          "show_on_receipt": true,
+          "show_on_invoice": false,
+          "show_in_reports": false,
+          "sort_order": 10
+        },
+        {
+          "entity_type": "order",
+          "field_key": "promised_date",
+          "label": "Promised Date",
+          "data_type": "date",
+          "options": [],
+          "is_required": false,
+          "show_in_pos_grid": false,
+          "show_on_receipt": true,
+          "show_on_invoice": false,
+          "show_in_reports": true,
+          "sort_order": 20
+        }
+      ]
+    },
+    "lodging": {
+      "extends": "retail",
+      "terms": {
+        "product": { "singular": "Service", "plural": "Services" },
+        "category": { "singular": "Rate Category", "plural": "Rate Categories" },
+        "customer": { "singular": "Guest", "plural": "Guests" },
+        "order": { "singular": "Booking", "plural": "Bookings" },
+        "order_item": { "singular": "Charge", "plural": "Charges" },
+        "unit_space": { "singular": "Room", "plural": "Rooms" },
+        "staff": { "singular": "Receptionist", "plural": "Receptionists" }
+      },
+      "workflow": [
+        {
+          "key": "reserved",
+          "name": "Reserved",
+          "color": "blue",
+          "sort_order": 10,
+          "is_initial": true,
+          "is_terminal_paid": false,
+          "triggers": { "print_ticket_on_enter": true }
+        },
+        {
+          "key": "checked_in",
+          "name": "Checked In",
+          "color": "green",
+          "sort_order": 20,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "checked_out",
+          "name": "Checked Out",
+          "color": "slate",
+          "sort_order": 30,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": {}
+        },
+        {
+          "key": "paid",
+          "name": "Paid",
+          "color": "green",
+          "sort_order": 40,
+          "is_initial": false,
+          "is_terminal_paid": true,
+          "triggers": { "is_terminal": true }
+        },
+        {
+          "key": "cancelled",
+          "name": "Cancelled",
+          "color": "red",
+          "sort_order": 50,
+          "is_initial": false,
+          "is_terminal_paid": false,
+          "triggers": { "is_terminal": true, "allow_editing": false }
+        }
+      ],
+      "custom_fields": [
+        {
+          "entity_type": "order",
+          "field_key": "guests",
+          "label": "Number of Guests",
+          "data_type": "number",
+          "options": [],
+          "is_required": true,
+          "show_in_pos_grid": false,
+          "show_on_receipt": true,
+          "show_on_invoice": true,
+          "show_in_reports": true,
+          "sort_order": 10
+        },
+        {
+          "entity_type": "order",
+          "field_key": "check_in",
+          "label": "Check-in",
+          "data_type": "date",
+          "options": [],
+          "is_required": true,
+          "show_in_pos_grid": false,
+          "show_on_receipt": true,
+          "show_on_invoice": true,
+          "show_in_reports": true,
+          "sort_order": 20
+        },
+        {
+          "entity_type": "order",
+          "field_key": "check_out",
+          "label": "Check-out",
+          "data_type": "date",
+          "options": [],
+          "is_required": true,
+          "show_in_pos_grid": false,
+          "show_on_receipt": true,
+          "show_on_invoice": true,
+          "show_in_reports": true,
+          "sort_order": 30
+        },
+        {
+          "entity_type": "order",
+          "field_key": "id_number",
+          "label": "National ID / Passport",
+          "data_type": "text",
+          "options": [],
+          "is_required": false,
+          "show_in_pos_grid": false,
+          "show_on_receipt": false,
+          "show_on_invoice": false,
+          "show_in_reports": true,
+          "sort_order": 40
+        }
+      ]
+    }
+  },
+  "categories": [
+    {
+      "key": "wholesale",
+      "name": "Wholesale",
+      "icon": "inventory_2",
+      "accent": "#2456C7",
+      "base": "retail",
+      "description": "Bulk selling, client accounts and delivery dispatch",
+      "overrides": {
+        "terms": {
+          "customer": { "singular": "Client", "plural": "Clients" },
+          "order": { "singular": "Sales Order", "plural": "Sales Orders" },
+          "order_item": { "singular": "Line Item", "plural": "Line Items" },
+          "unit_space": { "singular": "Counter", "plural": "Counters" },
+          "staff": { "singular": "Sales Rep", "plural": "Sales Reps" }
+        },
+        "workflow": [
+          {
+            "key": "draft",
+            "name": "Draft",
+            "color": "slate",
+            "sort_order": 10,
+            "is_initial": true,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "confirmed",
+            "name": "Confirmed",
+            "color": "blue",
+            "sort_order": 20,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "print_ticket_on_enter": true }
+          },
+          {
+            "key": "dispatched",
+            "name": "Dispatched",
+            "color": "amber",
+            "sort_order": 30,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "deduct_stock_on_enter": true }
+          },
+          {
+            "key": "paid",
+            "name": "Paid",
+            "color": "green",
+            "sort_order": 40,
+            "is_initial": false,
+            "is_terminal_paid": true,
+            "triggers": { "is_terminal": true }
+          },
+          {
+            "key": "cancelled",
+            "name": "Cancelled",
+            "color": "red",
+            "sort_order": 50,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "is_terminal": true, "allow_editing": false }
+          }
+        ],
+        "price_tiers": [
+          { "code": "wholesale", "name": "Wholesale", "sort_order": 10, "is_default": true },
+          { "code": "retail", "name": "Retail", "sort_order": 20, "is_default": false },
+          { "code": "vip", "name": "VIP", "sort_order": 30, "is_default": false }
+        ],
+        "custom_fields": [
+          {
+            "entity_type": "customer",
+            "field_key": "business_tin",
+            "label": "Business TIN",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "customer",
+            "field_key": "credit_terms_days",
+            "label": "Credit Terms (days)",
+            "data_type": "number",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 20
+          }
+        ]
+      }
+    },
+    {
+      "key": "shop",
+      "name": "Shop",
+      "icon": "storefront",
+      "accent": "#0F766E",
+      "base": "retail",
+      "description": "General retail counter for a single shop",
+      "overrides": {
+        "terms": {
+          "unit_space": { "singular": "Counter", "plural": "Counters" }
+        }
+      }
+    },
+    {
+      "key": "pharmacy",
+      "name": "Pharmacy",
+      "icon": "local_pharmacy",
+      "accent": "#0E8A6D",
+      "base": "retail",
+      "description": "Medicines, prescriptions, batches and expiry control",
+      "overrides": {
+        "terms": {
+          "product": { "singular": "Medicine", "plural": "Medicines" },
+          "category": { "singular": "Drug Class", "plural": "Drug Classes" },
+          "unit_space": { "singular": "Counter", "plural": "Counters" }
+        },
+        "workflow": [
+          {
+            "key": "draft",
+            "name": "Draft",
+            "color": "slate",
+            "sort_order": 10,
+            "is_initial": true,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "verified",
+            "name": "Verified",
+            "color": "amber",
+            "sort_order": 20,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "print_ticket_on_enter": true, "require_manager_pin": true }
+          },
+          {
+            "key": "dispensed",
+            "name": "Dispensed",
+            "color": "green",
+            "sort_order": 30,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "deduct_stock_on_enter": true }
+          },
+          {
+            "key": "paid",
+            "name": "Paid",
+            "color": "green",
+            "sort_order": 40,
+            "is_initial": false,
+            "is_terminal_paid": true,
+            "triggers": { "is_terminal": true }
+          },
+          {
+            "key": "cancelled",
+            "name": "Cancelled",
+            "color": "red",
+            "sort_order": 50,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "is_terminal": true, "allow_editing": false }
+          }
+        ],
+        "custom_fields": [
+          {
+            "entity_type": "product",
+            "field_key": "batch_number",
+            "label": "Batch Number",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "product",
+            "field_key": "expiry_date",
+            "label": "Expiry Date",
+            "data_type": "date",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "product",
+            "field_key": "prescription_required",
+            "label": "Prescription Required",
+            "data_type": "boolean",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 30
+          },
+          {
+            "entity_type": "product",
+            "field_key": "dosage_form",
+            "label": "Dosage Form",
+            "data_type": "dropdown",
+            "options": ["Tablet", "Capsule", "Syrup", "Injection", "Ointment", "Drops", "Inhaler", "Suppository"],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 40
+          }
+        ]
+      }
+    },
+    {
+      "key": "boutique",
+      "name": "Boutique",
+      "icon": "checkroom",
+      "accent": "#B3427A",
+      "base": "retail",
+      "description": "Fashion retail with sizes, colours and collections",
+      "overrides": {
+        "terms": {
+          "product": { "singular": "Item", "plural": "Items" },
+          "category": { "singular": "Collection", "plural": "Collections" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "product",
+            "field_key": "size",
+            "label": "Size",
+            "data_type": "dropdown",
+            "options": ["XS", "S", "M", "L", "XL", "XXL", "Free Size"],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": false,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "product",
+            "field_key": "color",
+            "label": "Colour",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "product",
+            "field_key": "material",
+            "label": "Material",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 30
+          }
+        ]
+      }
+    },
+    {
+      "key": "supermarket",
+      "name": "Supermarket",
+      "icon": "shopping_cart",
+      "accent": "#C2410C",
+      "base": "retail",
+      "description": "High-volume checkout with tills and shelf locations",
+      "overrides": {
+        "terms": {
+          "unit_space": { "singular": "Till", "plural": "Tills" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "product",
+            "field_key": "shelf_location",
+            "label": "Shelf Location",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 10
+          }
+        ]
+      }
+    },
+    {
+      "key": "electronics",
+      "name": "Electronics",
+      "icon": "devices",
+      "accent": "#1D4ED8",
+      "base": "retail",
+      "description": "Serials, IMEI capture and warranty tracking",
+      "overrides": {
+        "terms": {
+          "product": { "singular": "Item", "plural": "Items" },
+          "unit_space": { "singular": "Counter", "plural": "Counters" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "product",
+            "field_key": "imei",
+            "label": "IMEI / Serial",
+            "data_type": "barcode_serial_scan",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "product",
+            "field_key": "brand",
+            "label": "Brand",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "product",
+            "field_key": "warranty_months",
+            "label": "Warranty (months)",
+            "data_type": "number",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 30
+          }
+        ]
+      }
+    },
+    {
+      "key": "restaurant",
+      "name": "Restaurant",
+      "icon": "restaurant",
+      "accent": "#B45309",
+      "base": "food",
+      "description": "Tables, kitchen tickets and course-by-course service",
+      "overrides": {}
+    },
+    {
+      "key": "hardware",
+      "name": "Hardware",
+      "icon": "construction",
+      "accent": "#57534E",
+      "base": "retail",
+      "description": "Building materials sold by piece, length or weight",
+      "overrides": {
+        "terms": {
+          "product": { "singular": "Item", "plural": "Items" },
+          "category": { "singular": "Department", "plural": "Departments" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "product",
+            "field_key": "dimensions",
+            "label": "Dimensions",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "product",
+            "field_key": "material",
+            "label": "Material / Grade",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "product",
+            "field_key": "weight_kg",
+            "label": "Unit Weight (kg)",
+            "data_type": "number",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 30
+          }
+        ]
+      }
+    },
+    {
+      "key": "salon",
+      "name": "Salon",
+      "icon": "content_cut",
+      "accent": "#9D174D",
+      "base": "service",
+      "description": "Chairs, stylists, appointments and service menus",
+      "overrides": {
+        "terms": {
+          "product": { "singular": "Service", "plural": "Services" },
+          "category": { "singular": "Service Menu", "plural": "Service Menus" },
+          "customer": { "singular": "Client", "plural": "Clients" },
+          "order": { "singular": "Appointment", "plural": "Appointments" },
+          "unit_space": { "singular": "Chair", "plural": "Chairs" },
+          "staff": { "singular": "Stylist", "plural": "Stylists" }
+        },
+        "workflow": [
+          {
+            "key": "booked",
+            "name": "Booked",
+            "color": "blue",
+            "sort_order": 10,
+            "is_initial": true,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "checked_in",
+            "name": "Checked In",
+            "color": "amber",
+            "sort_order": 20,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "in_service",
+            "name": "In Service",
+            "color": "amber",
+            "sort_order": 30,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "deduct_stock_on_enter": true }
+          },
+          {
+            "key": "completed",
+            "name": "Completed",
+            "color": "green",
+            "sort_order": 40,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "paid",
+            "name": "Paid",
+            "color": "green",
+            "sort_order": 50,
+            "is_initial": false,
+            "is_terminal_paid": true,
+            "triggers": { "is_terminal": true }
+          },
+          {
+            "key": "cancelled",
+            "name": "Cancelled",
+            "color": "red",
+            "sort_order": 60,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "is_terminal": true, "allow_editing": false }
+          }
+        ],
+        "custom_fields": [
+          {
+            "entity_type": "customer",
+            "field_key": "hair_type",
+            "label": "Hair Type",
+            "data_type": "dropdown",
+            "options": ["Straight", "Wavy", "Curly", "Coily", "Locs"],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "order",
+            "field_key": "stylist_notes",
+            "label": "Stylist Notes",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": false,
+            "show_in_reports": false,
+            "sort_order": 20
+          }
+        ]
+      }
+    },
+    {
+      "key": "bar",
+      "name": "Bar",
+      "icon": "local_bar",
+      "accent": "#7C2D12",
+      "base": "food",
+      "description": "Tabs, tables and high-speed drink service",
+      "overrides": {
+        "terms": {
+          "order": { "singular": "Tab", "plural": "Tabs" },
+          "staff": { "singular": "Bartender", "plural": "Bartenders" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "product",
+            "field_key": "volume_ml",
+            "label": "Volume (ml)",
+            "data_type": "number",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "product",
+            "field_key": "age_restricted",
+            "label": "Age Restricted",
+            "data_type": "boolean",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 20
+          }
+        ]
+      }
+    },
+    {
+      "key": "hotel",
+      "name": "Hotel",
+      "icon": "hotel",
+      "accent": "#0F4C81",
+      "base": "lodging",
+      "description": "Rooms, reservations, check-in and guest folios",
+      "overrides": {
+        "terms": {
+          "unit_space": { "singular": "Room", "plural": "Rooms" },
+          "order": { "singular": "Booking", "plural": "Bookings" }
+        }
+      }
+    },
+    {
+      "key": "agrovet",
+      "name": "Agro-vet",
+      "icon": "agriculture",
+      "accent": "#3F6212",
+      "base": "retail",
+      "description": "Farm inputs and veterinary supplies with withdrawal periods",
+      "overrides": {
+        "terms": {
+          "product": { "singular": "Input", "plural": "Inputs" },
+          "category": { "singular": "Product Group", "plural": "Product Groups" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "product",
+            "field_key": "active_ingredient",
+            "label": "Active Ingredient",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "product",
+            "field_key": "withdrawal_period_days",
+            "label": "Withdrawal Period (days)",
+            "data_type": "number",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "product",
+            "field_key": "expiry_date",
+            "label": "Expiry Date",
+            "data_type": "date",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 30
+          }
+        ]
+      }
+    },
+    {
+      "key": "repairs",
+      "name": "Repairs",
+      "icon": "build",
+      "accent": "#374151",
+      "base": "service",
+      "description": "Job cards, diagnosis and collection workflow",
+      "overrides": {
+        "terms": {
+          "unit_space": { "singular": "Job Card", "plural": "Job Cards" },
+          "order": { "singular": "Repair Order", "plural": "Repair Orders" },
+          "customer": { "singular": "Client", "plural": "Clients" },
+          "staff": { "singular": "Technician", "plural": "Technicians" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "order",
+            "field_key": "device_model",
+            "label": "Device / Model",
+            "data_type": "text",
+            "options": [],
+            "is_required": true,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "order",
+            "field_key": "imei",
+            "label": "IMEI / Serial",
+            "data_type": "barcode_serial_scan",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "order",
+            "field_key": "reported_fault",
+            "label": "Reported Fault",
+            "data_type": "text",
+            "options": [],
+            "is_required": true,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 30
+          },
+          {
+            "entity_type": "order",
+            "field_key": "accessories_received",
+            "label": "Accessories Received",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": false,
+            "show_in_reports": false,
+            "sort_order": 40
+          }
+        ]
+      }
+    },
+    {
+      "key": "liquor",
+      "name": "Liquor Store",
+      "icon": "liquor",
+      "accent": "#991B1B",
+      "base": "retail",
+      "description": "Bottles, volumes and age-restricted sales",
+      "overrides": {
+        "terms": {
+          "unit_space": { "singular": "Counter", "plural": "Counters" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "product",
+            "field_key": "volume_ml",
+            "label": "Volume (ml)",
+            "data_type": "number",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "product",
+            "field_key": "age_restricted",
+            "label": "Age Restricted",
+            "data_type": "boolean",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": true,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "product",
+            "field_key": "origin",
+            "label": "Origin",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 30
+          }
+        ]
+      }
+    },
+    {
+      "key": "cafe",
+      "name": "Café",
+      "icon": "local_cafe",
+      "accent": "#92400E",
+      "base": "food",
+      "description": "Coffee, milk options and quick counter service",
+      "overrides": {
+        "terms": {
+          "staff": { "singular": "Barista", "plural": "Baristas" }
+        },
+        "custom_fields": [
+          {
+            "entity_type": "order",
+            "field_key": "special_instructions",
+            "label": "Special Instructions",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": false,
+            "show_in_reports": false,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "order_item",
+            "field_key": "special_instructions",
+            "label": "Item Notes",
+            "data_type": "text",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": false,
+            "show_in_reports": false,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "order_item",
+            "field_key": "milk_option",
+            "label": "Milk Option",
+            "data_type": "dropdown",
+            "options": ["Whole", "Skim", "Oat", "Almond", "Soy"],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": false,
+            "show_in_reports": false,
+            "sort_order": 30
+          },
+          {
+            "entity_type": "order_item",
+            "field_key": "shot_count",
+            "label": "Extra Shots",
+            "data_type": "number",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 40
+          }
+        ]
+      }
+    },
+    {
+      "key": "apartments",
+      "name": "Apartments",
+      "icon": "apartment",
+      "accent": "#4338CA",
+      "base": "lodging",
+      "description": "Units, tenancies, rent and occupancy tracking",
+      "overrides": {
+        "terms": {
+          "category": { "singular": "Property", "plural": "Properties" },
+          "customer": { "singular": "Tenant", "plural": "Tenants" },
+          "order": { "singular": "Tenancy", "plural": "Tenancies" },
+          "unit_space": { "singular": "Unit", "plural": "Units" },
+          "staff": { "singular": "Caretaker", "plural": "Caretakers" }
+        },
+        "workflow": [
+          {
+            "key": "enquiry",
+            "name": "Enquiry",
+            "color": "slate",
+            "sort_order": 10,
+            "is_initial": true,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "reserved",
+            "name": "Reserved",
+            "color": "blue",
+            "sort_order": 20,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "print_ticket_on_enter": true }
+          },
+          {
+            "key": "occupied",
+            "name": "Occupied",
+            "color": "green",
+            "sort_order": 30,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "notice_given",
+            "name": "Notice Given",
+            "color": "amber",
+            "sort_order": 40,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "vacated",
+            "name": "Vacated",
+            "color": "slate",
+            "sort_order": 50,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": {}
+          },
+          {
+            "key": "paid",
+            "name": "Paid",
+            "color": "green",
+            "sort_order": 60,
+            "is_initial": false,
+            "is_terminal_paid": true,
+            "triggers": { "is_terminal": true }
+          },
+          {
+            "key": "cancelled",
+            "name": "Cancelled",
+            "color": "red",
+            "sort_order": 70,
+            "is_initial": false,
+            "is_terminal_paid": false,
+            "triggers": { "is_terminal": true, "allow_editing": false }
+          }
+        ],
+        "custom_fields": [
+          {
+            "entity_type": "order",
+            "field_key": "monthly_rent",
+            "label": "Monthly Rent (UGX)",
+            "data_type": "number",
+            "options": [],
+            "is_required": true,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": true,
+            "show_in_reports": true,
+            "sort_order": 10
+          },
+          {
+            "entity_type": "order",
+            "field_key": "deposit_paid",
+            "label": "Deposit Paid",
+            "data_type": "boolean",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": true,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 20
+          },
+          {
+            "entity_type": "order",
+            "field_key": "occupants",
+            "label": "Occupants",
+            "data_type": "number",
+            "options": [],
+            "is_required": false,
+            "show_in_pos_grid": false,
+            "show_on_receipt": false,
+            "show_on_invoice": false,
+            "show_in_reports": true,
+            "sort_order": 30
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,621 @@
+/// The Dart mirror of `0x9Server/internal/syncengine/schema.go`.
+///
+/// Both sides must agree on three things for every table: which columns are
+/// writable, their SQL shape (so JSON can be cast exactly), and whether the
+/// table is pushed, pulled or derived. Keep this list in the same parent-first
+/// order as the Go registry.
+///
+/// `stock_balances` is pull-only: the server derives it from `stock_movements`
+/// and pushing it back would double-count stock.
+library;
+
+enum SyncColumnKind {
+  text,
+  uuid,
+  bigint,
+  integer,
+  numeric,
+  boolean,
+  timestamptz,
+  date,
+  jsonb,
+}
+
+class SyncColumn {
+  const SyncColumn(this.name, this.kind);
+
+  final String name;
+  final SyncColumnKind kind;
+}
+
+class SyncTable {
+  const SyncTable({
+    required this.name,
+    required this.columns,
+    this.pushable = true,
+    this.pullable = true,
+    this.hidden = const <String>{},
+    this.stockLedger = false,
+  });
+
+  final String name;
+  final List<SyncColumn> columns;
+  final bool pushable;
+  final bool pullable;
+  final Set<String> hidden;
+  final bool stockLedger;
+
+  SyncColumn? column(String name) {
+    for (final column in columns) {
+      if (column.name == name) return column;
+    }
+    return null;
+  }
+}
+
+/// Columns the server owns or supplies separately, never part of `data`.
+const Set<String> syncReservedColumns = <String>{
+  'id',
+  'tenant_id',
+  'updated_at',
+  'sync_status',
+  'revision',
+};
+
+const List<SyncTable> syncTables = <SyncTable>[
+  SyncTable(
+    name: 'tenants',
+    columns: <SyncColumn>[
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('slug', SyncColumnKind.text),
+      SyncColumn('category', SyncColumnKind.text),
+      SyncColumn('currency', SyncColumnKind.text),
+      SyncColumn('country', SyncColumnKind.text),
+      SyncColumn('timezone', SyncColumnKind.text),
+      SyncColumn('logo_url', SyncColumnKind.text),
+      SyncColumn('tin', SyncColumnKind.text),
+      SyncColumn('address', SyncColumnKind.text),
+      SyncColumn('phone', SyncColumnKind.text),
+      SyncColumn('email', SyncColumnKind.text),
+      SyncColumn('settings', SyncColumnKind.jsonb),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'subscriptions',
+    columns: <SyncColumn>[
+      SyncColumn('plan', SyncColumnKind.text),
+      SyncColumn('status', SyncColumnKind.text),
+      SyncColumn('trial_ends_at', SyncColumnKind.timestamptz),
+      SyncColumn('current_period_start', SyncColumnKind.timestamptz),
+      SyncColumn('current_period_end', SyncColumnKind.timestamptz),
+      SyncColumn('max_branches', SyncColumnKind.integer),
+      SyncColumn('max_users', SyncColumnKind.integer),
+      SyncColumn('amount', SyncColumnKind.bigint),
+      SyncColumn('currency', SyncColumnKind.text),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'branches',
+    columns: <SyncColumn>[
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('code', SyncColumnKind.text),
+      SyncColumn('address', SyncColumnKind.text),
+      SyncColumn('phone', SyncColumnKind.text),
+      SyncColumn('is_main', SyncColumnKind.boolean),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('settings', SyncColumnKind.jsonb),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'users',
+    hidden: <String>{'password_hash', 'pin_hash'},
+    columns: <SyncColumn>[
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('email', SyncColumnKind.text),
+      SyncColumn('phone', SyncColumnKind.text),
+      SyncColumn('role', SyncColumnKind.text),
+      SyncColumn('permissions', SyncColumnKind.jsonb),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('last_login_at', SyncColumnKind.timestamptz),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'chart_of_accounts',
+    columns: <SyncColumn>[
+      SyncColumn('code', SyncColumnKind.text),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('account_type', SyncColumnKind.text),
+      SyncColumn('parent_id', SyncColumnKind.uuid),
+      SyncColumn('is_system', SyncColumnKind.boolean),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'custom_field_definitions',
+    columns: <SyncColumn>[
+      SyncColumn('entity_type', SyncColumnKind.text),
+      SyncColumn('field_key', SyncColumnKind.text),
+      SyncColumn('label', SyncColumnKind.text),
+      SyncColumn('data_type', SyncColumnKind.text),
+      SyncColumn('options', SyncColumnKind.jsonb),
+      SyncColumn('is_required', SyncColumnKind.boolean),
+      SyncColumn('show_in_pos_grid', SyncColumnKind.boolean),
+      SyncColumn('show_on_receipt', SyncColumnKind.boolean),
+      SyncColumn('show_on_invoice', SyncColumnKind.boolean),
+      SyncColumn('show_in_reports', SyncColumnKind.boolean),
+      SyncColumn('default_value', SyncColumnKind.text),
+      SyncColumn('sort_order', SyncColumnKind.integer),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'terminology_overrides',
+    columns: <SyncColumn>[
+      SyncColumn('term_key', SyncColumnKind.text),
+      SyncColumn('singular', SyncColumnKind.text),
+      SyncColumn('plural', SyncColumnKind.text),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'workflow_stages',
+    columns: <SyncColumn>[
+      SyncColumn('stage_key', SyncColumnKind.text),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('color', SyncColumnKind.text),
+      SyncColumn('sort_order', SyncColumnKind.integer),
+      SyncColumn('triggers', SyncColumnKind.jsonb),
+      SyncColumn('is_initial', SyncColumnKind.boolean),
+      SyncColumn('is_terminal_paid', SyncColumnKind.boolean),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'document_templates',
+    columns: <SyncColumn>[
+      SyncColumn('kind', SyncColumnKind.text),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('paper_size', SyncColumnKind.text),
+      SyncColumn('layout', SyncColumnKind.jsonb),
+      SyncColumn('is_default', SyncColumnKind.boolean),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'payment_methods',
+    columns: <SyncColumn>[
+      SyncColumn('code', SyncColumnKind.text),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('method_type', SyncColumnKind.text),
+      SyncColumn('requires_reference', SyncColumnKind.boolean),
+      SyncColumn('ledger_account_code', SyncColumnKind.text),
+      SyncColumn('icon', SyncColumnKind.text),
+      SyncColumn('sort_order', SyncColumnKind.integer),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'price_tiers',
+    columns: <SyncColumn>[
+      SyncColumn('code', SyncColumnKind.text),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('sort_order', SyncColumnKind.integer),
+      SyncColumn('is_default', SyncColumnKind.boolean),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'tax_rules',
+    columns: <SyncColumn>[
+      SyncColumn('code', SyncColumnKind.text),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('rate_percent', SyncColumnKind.numeric),
+      SyncColumn('is_inclusive', SyncColumnKind.boolean),
+      SyncColumn('efris_code', SyncColumnKind.text),
+      SyncColumn('is_default', SyncColumnKind.boolean),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'categories',
+    columns: <SyncColumn>[
+      SyncColumn('parent_id', SyncColumnKind.uuid),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('code', SyncColumnKind.text),
+      SyncColumn('color', SyncColumnKind.text),
+      SyncColumn('sort_order', SyncColumnKind.integer),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'products',
+    columns: <SyncColumn>[
+      SyncColumn('category_id', SyncColumnKind.uuid),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('sku', SyncColumnKind.text),
+      SyncColumn('barcode', SyncColumnKind.text),
+      SyncColumn('description', SyncColumnKind.text),
+      SyncColumn('product_type', SyncColumnKind.text),
+      SyncColumn('base_unit', SyncColumnKind.text),
+      SyncColumn('cost_price', SyncColumnKind.bigint),
+      SyncColumn('default_price', SyncColumnKind.bigint),
+      SyncColumn('tax_rule_id', SyncColumnKind.uuid),
+      SyncColumn('track_inventory', SyncColumnKind.boolean),
+      SyncColumn('has_batches', SyncColumnKind.boolean),
+      SyncColumn('has_serials', SyncColumnKind.boolean),
+      SyncColumn('reorder_level', SyncColumnKind.numeric),
+      SyncColumn('image_url', SyncColumnKind.text),
+      SyncColumn('custom_data', SyncColumnKind.jsonb),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'product_variants',
+    columns: <SyncColumn>[
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('sku', SyncColumnKind.text),
+      SyncColumn('barcode', SyncColumnKind.text),
+      SyncColumn('attributes', SyncColumnKind.jsonb),
+      SyncColumn('cost_price', SyncColumnKind.bigint),
+      SyncColumn('default_price', SyncColumnKind.bigint),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'product_units',
+    columns: <SyncColumn>[
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('abbreviation', SyncColumnKind.text),
+      SyncColumn('conversion_factor', SyncColumnKind.numeric),
+      SyncColumn('is_base', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'product_batches',
+    columns: <SyncColumn>[
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('batch_number', SyncColumnKind.text),
+      SyncColumn('expiry_date', SyncColumnKind.date),
+      SyncColumn('cost_price', SyncColumnKind.bigint),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'product_serials',
+    columns: <SyncColumn>[
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('variant_id', SyncColumnKind.uuid),
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('serial_number', SyncColumnKind.text),
+      SyncColumn('imei', SyncColumnKind.text),
+      SyncColumn('status', SyncColumnKind.text),
+      SyncColumn('order_item_id', SyncColumnKind.uuid),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'product_recipes',
+    columns: <SyncColumn>[
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('component_product_id', SyncColumnKind.uuid),
+      SyncColumn('quantity', SyncColumnKind.numeric),
+      SyncColumn('note', SyncColumnKind.text),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'product_prices',
+    columns: <SyncColumn>[
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('price_tier_id', SyncColumnKind.uuid),
+      SyncColumn('price', SyncColumnKind.bigint),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'stock_balances',
+    pushable: false,
+    columns: <SyncColumn>[
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('variant_id', SyncColumnKind.uuid),
+      SyncColumn('batch_id', SyncColumnKind.uuid),
+      SyncColumn('location', SyncColumnKind.text),
+      SyncColumn('quantity', SyncColumnKind.numeric),
+      SyncColumn('reorder_level', SyncColumnKind.numeric),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'stock_movements',
+    stockLedger: true,
+    columns: <SyncColumn>[
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('variant_id', SyncColumnKind.uuid),
+      SyncColumn('batch_id', SyncColumnKind.uuid),
+      SyncColumn('movement_type', SyncColumnKind.text),
+      SyncColumn('quantity', SyncColumnKind.numeric),
+      SyncColumn('unit_cost', SyncColumnKind.bigint),
+      SyncColumn('location', SyncColumnKind.text),
+      SyncColumn('reference_type', SyncColumnKind.text),
+      SyncColumn('reference_id', SyncColumnKind.uuid),
+      SyncColumn('note', SyncColumnKind.text),
+      SyncColumn('user_id', SyncColumnKind.uuid),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'stock_transfers',
+    columns: <SyncColumn>[
+      SyncColumn('from_branch_id', SyncColumnKind.uuid),
+      SyncColumn('to_branch_id', SyncColumnKind.uuid),
+      SyncColumn('reference', SyncColumnKind.text),
+      SyncColumn('status', SyncColumnKind.text),
+      SyncColumn('requested_by', SyncColumnKind.uuid),
+      SyncColumn('approved_by', SyncColumnKind.uuid),
+      SyncColumn('dispatched_at', SyncColumnKind.timestamptz),
+      SyncColumn('received_at', SyncColumnKind.timestamptz),
+      SyncColumn('notes', SyncColumnKind.text),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'stock_transfer_items',
+    columns: <SyncColumn>[
+      SyncColumn('transfer_id', SyncColumnKind.uuid),
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('variant_id', SyncColumnKind.uuid),
+      SyncColumn('batch_id', SyncColumnKind.uuid),
+      SyncColumn('quantity', SyncColumnKind.numeric),
+      SyncColumn('received_quantity', SyncColumnKind.numeric),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'register_shifts',
+    columns: <SyncColumn>[
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('register_name', SyncColumnKind.text),
+      SyncColumn('user_id', SyncColumnKind.uuid),
+      SyncColumn('opening_float', SyncColumnKind.bigint),
+      SyncColumn('closing_cash', SyncColumnKind.bigint),
+      SyncColumn('expected_cash', SyncColumnKind.bigint),
+      SyncColumn('variance', SyncColumnKind.bigint),
+      SyncColumn('status', SyncColumnKind.text),
+      SyncColumn('opened_at', SyncColumnKind.timestamptz),
+      SyncColumn('closed_at', SyncColumnKind.timestamptz),
+      SyncColumn('notes', SyncColumnKind.text),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'customers',
+    columns: <SyncColumn>[
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('phone', SyncColumnKind.text),
+      SyncColumn('email', SyncColumnKind.text),
+      SyncColumn('address', SyncColumnKind.text),
+      SyncColumn('credit_limit', SyncColumnKind.bigint),
+      SyncColumn('loyalty_points', SyncColumnKind.numeric),
+      SyncColumn('tax_id', SyncColumnKind.text),
+      SyncColumn('custom_data', SyncColumnKind.jsonb),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'suppliers',
+    columns: <SyncColumn>[
+      SyncColumn('name', SyncColumnKind.text),
+      SyncColumn('phone', SyncColumnKind.text),
+      SyncColumn('email', SyncColumnKind.text),
+      SyncColumn('address', SyncColumnKind.text),
+      SyncColumn('tin', SyncColumnKind.text),
+      SyncColumn('payable_balance', SyncColumnKind.bigint),
+      SyncColumn('custom_data', SyncColumnKind.jsonb),
+      SyncColumn('is_active', SyncColumnKind.boolean),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'purchase_orders',
+    columns: <SyncColumn>[
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('supplier_id', SyncColumnKind.uuid),
+      SyncColumn('po_number', SyncColumnKind.text),
+      SyncColumn('status', SyncColumnKind.text),
+      SyncColumn('ordered_at', SyncColumnKind.timestamptz),
+      SyncColumn('expected_at', SyncColumnKind.timestamptz),
+      SyncColumn('received_at', SyncColumnKind.timestamptz),
+      SyncColumn('subtotal', SyncColumnKind.bigint),
+      SyncColumn('tax_total', SyncColumnKind.bigint),
+      SyncColumn('total', SyncColumnKind.bigint),
+      SyncColumn('amount_paid', SyncColumnKind.bigint),
+      SyncColumn('notes', SyncColumnKind.text),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'purchase_order_items',
+    columns: <SyncColumn>[
+      SyncColumn('purchase_order_id', SyncColumnKind.uuid),
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('variant_id', SyncColumnKind.uuid),
+      SyncColumn('description', SyncColumnKind.text),
+      SyncColumn('quantity', SyncColumnKind.numeric),
+      SyncColumn('unit_cost', SyncColumnKind.bigint),
+      SyncColumn('tax_rule_id', SyncColumnKind.uuid),
+      SyncColumn('tax_amount', SyncColumnKind.bigint),
+      SyncColumn('line_total', SyncColumnKind.bigint),
+      SyncColumn('received_quantity', SyncColumnKind.numeric),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'orders',
+    columns: <SyncColumn>[
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('order_number', SyncColumnKind.text),
+      SyncColumn('order_type', SyncColumnKind.text),
+      SyncColumn('customer_id', SyncColumnKind.uuid),
+      SyncColumn('user_id', SyncColumnKind.uuid),
+      SyncColumn('shift_id', SyncColumnKind.uuid),
+      SyncColumn('unit_space', SyncColumnKind.text),
+      SyncColumn('stage_id', SyncColumnKind.uuid),
+      SyncColumn('stage_key', SyncColumnKind.text),
+      SyncColumn('subtotal', SyncColumnKind.bigint),
+      SyncColumn('discount_total', SyncColumnKind.bigint),
+      SyncColumn('tax_total', SyncColumnKind.bigint),
+      SyncColumn('total', SyncColumnKind.bigint),
+      SyncColumn('amount_paid', SyncColumnKind.bigint),
+      SyncColumn('balance_due', SyncColumnKind.bigint),
+      SyncColumn('change_due', SyncColumnKind.bigint),
+      SyncColumn('currency', SyncColumnKind.text),
+      SyncColumn('notes', SyncColumnKind.text),
+      SyncColumn('custom_data', SyncColumnKind.jsonb),
+      SyncColumn('placed_at', SyncColumnKind.timestamptz),
+      SyncColumn('completed_at', SyncColumnKind.timestamptz),
+      SyncColumn('cancelled_at', SyncColumnKind.timestamptz),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'order_items',
+    columns: <SyncColumn>[
+      SyncColumn('order_id', SyncColumnKind.uuid),
+      SyncColumn('product_id', SyncColumnKind.uuid),
+      SyncColumn('variant_id', SyncColumnKind.uuid),
+      SyncColumn('batch_id', SyncColumnKind.uuid),
+      SyncColumn('description', SyncColumnKind.text),
+      SyncColumn('unit_name', SyncColumnKind.text),
+      SyncColumn('quantity', SyncColumnKind.numeric),
+      SyncColumn('unit_price', SyncColumnKind.bigint),
+      SyncColumn('discount', SyncColumnKind.bigint),
+      SyncColumn('tax_rule_id', SyncColumnKind.uuid),
+      SyncColumn('tax_rate_percent', SyncColumnKind.numeric),
+      SyncColumn('tax_inclusive', SyncColumnKind.boolean),
+      SyncColumn('tax_amount', SyncColumnKind.bigint),
+      SyncColumn('line_total', SyncColumnKind.bigint),
+      SyncColumn('custom_data', SyncColumnKind.jsonb),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'order_payments',
+    columns: <SyncColumn>[
+      SyncColumn('order_id', SyncColumnKind.uuid),
+      SyncColumn('payment_method_id', SyncColumnKind.uuid),
+      SyncColumn('amount', SyncColumnKind.bigint),
+      SyncColumn('reference', SyncColumnKind.text),
+      SyncColumn('status', SyncColumnKind.text),
+      SyncColumn('paid_at', SyncColumnKind.timestamptz),
+      SyncColumn('user_id', SyncColumnKind.uuid),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'expenses',
+    columns: <SyncColumn>[
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('category', SyncColumnKind.text),
+      SyncColumn('description', SyncColumnKind.text),
+      SyncColumn('amount', SyncColumnKind.bigint),
+      SyncColumn('payment_method_id', SyncColumnKind.uuid),
+      SyncColumn('expense_date', SyncColumnKind.date),
+      SyncColumn('user_id', SyncColumnKind.uuid),
+      SyncColumn('reference', SyncColumnKind.text),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'journal_entries',
+    columns: <SyncColumn>[
+      SyncColumn('branch_id', SyncColumnKind.uuid),
+      SyncColumn('entry_number', SyncColumnKind.text),
+      SyncColumn('entry_date', SyncColumnKind.date),
+      SyncColumn('memo', SyncColumnKind.text),
+      SyncColumn('reference_type', SyncColumnKind.text),
+      SyncColumn('reference_id', SyncColumnKind.uuid),
+      SyncColumn('status', SyncColumnKind.text),
+      SyncColumn('posted_at', SyncColumnKind.timestamptz),
+      SyncColumn('created_by', SyncColumnKind.uuid),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+  SyncTable(
+    name: 'journal_entry_lines',
+    columns: <SyncColumn>[
+      SyncColumn('journal_entry_id', SyncColumnKind.uuid),
+      SyncColumn('account_id', SyncColumnKind.uuid),
+      SyncColumn('debit', SyncColumnKind.bigint),
+      SyncColumn('credit', SyncColumnKind.bigint),
+      SyncColumn('description', SyncColumnKind.text),
+      SyncColumn('created_at', SyncColumnKind.timestamptz),
+      SyncColumn('deleted_at', SyncColumnKind.timestamptz),
+    ],
+  ),
+];
+
+/// Every syncable table name, parent-first.
+final List<String> syncTableNames = <String>[
+  for (final table in syncTables) table.name,
+];
+
+final Map<String, SyncTable> syncTableByName = <String, SyncTable>{
+  for (final table in syncTables) table.name: table,
+};
