@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/db/app_database.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../../../../shared/format/money.dart';
 import '../../../../shared/ui/category_visuals.dart';
 import '../../../../shared/ui/widgets.dart';
 
@@ -601,9 +602,4 @@ class _BarcodePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _BarcodePainter oldDelegate) =>
       oldDelegate.value != value;
-}
-
-String formatUgx(int amount) {
-  final formatted = NumberFormat.decimalPattern('en_UG').format(amount);
-  return 'UGX $formatted';
 }

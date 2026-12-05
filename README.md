@@ -28,7 +28,7 @@ pushes it to `0x9Server` and pulls other devices' changes.
 │   │   ├── providers/          Reactive vocabulary + engine streams
 │   │   ├── security/           PBKDF2 password/PIN hashing
 │   │   └── sync/               Registry, HTTP client, worker, controller
-│   ├── features/               Onboarding, settings and cloud sync screens
+│   ├── features/               Onboarding, counter, pipeline, catalog, sales, shifts, settings
 │   └── shared/                 Reusable UI and dynamic form renderer
 ├── assets/blueprints.json      Vendored catalog (canonical copy lives in 0x9Server)
 ├── test/
@@ -154,6 +154,7 @@ go test ./...
 - [`docs/phases/README.md`](docs/phases/README.md) — phase index and resume rules.
 - [`docs/phases/phase-01-foundation.md`](docs/phases/phase-01-foundation.md) — schema, blueprints, meta-engines.
 - [`docs/phases/phase-02-offline-sync.md`](docs/phases/phase-02-offline-sync.md) — sync contract, push/pull, device enrollment.
+- [`docs/phases/phase-03-pos-counter.md`](docs/phases/phase-03-pos-counter.md) — adaptive counter, split payments, pipeline, returns, shifts and documents.
 
 The documents are mirrored from `0x9Server/docs/phases/` and kept identical.
 They cover both repositories so an agent working in either one can see how the
@@ -161,5 +162,6 @@ pieces connect.
 
 ## Checkpoints
 
-Phase 1 (foundation) and Phase 2 (offline sync) are complete. The next phase
-begins only on the explicit instruction **“Proceed to Phase 3”**.
+Phase 1 (foundation), Phase 2 (offline sync) and Phase 3 (adaptive counter) are
+complete. The next phase begins only on the explicit instruction
+**“Proceed to Phase 4”**.

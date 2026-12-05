@@ -18,6 +18,7 @@ class DynamicFormBuilder extends StatefulWidget {
     this.initialValues = const <String, dynamic>{},
     this.submitLabel = 'Save',
     this.showSubmit = true,
+    this.onChanged,
   });
 
   final List<CustomFieldDefinition> fields;
@@ -25,6 +26,10 @@ class DynamicFormBuilder extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>> onSubmit;
   final String submitLabel;
   final bool showSubmit;
+
+  /// Fires after every edit with the current values. The POS uses this to react
+  /// the moment a serial or barcode field receives a scan.
+  final ValueChanged<Map<String, dynamic>>? onChanged;
 
   @override
   State<DynamicFormBuilder> createState() => _DynamicFormBuilderState();
@@ -149,7 +154,7 @@ class _DynamicFormBuilderState extends State<DynamicFormBuilder> {
         input = TextFormField(
           controller: _controllers[field.fieldKey],
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (value) => _values[field.fieldKey] = value,
+          onChanged: (value) => _setValue(field.fieldKey, value),
           validator: (value) {
             if (required && (value == null || value.trim().isEmpty)) {
               return 'This field is required.';
@@ -192,7 +197,7 @@ class _DynamicFormBuilderState extends State<DynamicFormBuilder> {
                     child: Text(option),
                   ))
               .toList(growable: false),
-          onChanged: (value) => _values[field.fieldKey] = value,
+          onChanged: (value) => _setValue(field.fieldKey, value),
           validator: (value) =>
               required && (value == null || value.isEmpty) ? 'Choose an option.' : null,
           decoration: const InputDecoration(hintText: 'Select'),
@@ -220,6 +225,7 @@ class _DynamicFormBuilderState extends State<DynamicFormBuilder> {
                     _values[field.fieldKey] = next;
                     _boolErrors.remove(field.fieldKey);
                   });
+                  _notifyChanged();
                 },
                 title: Text(label, style: const TextStyle(fontSize: 13.5)),
                 contentPadding:
@@ -240,7 +246,7 @@ class _DynamicFormBuilderState extends State<DynamicFormBuilder> {
       default:
         input = TextFormField(
           controller: _controllers[field.fieldKey],
-          onChanged: (value) => _values[field.fieldKey] = value,
+          onChanged: (value) => _setValue(field.fieldKey, value),
           validator: (value) {
             if (required && (value == null || value.trim().isEmpty)) {
               return 'This field is required.';
@@ -294,6 +300,18 @@ class _DynamicFormBuilderState extends State<DynamicFormBuilder> {
     setState(() {
       _values[field.fieldKey] = _storageFormat.format(picked);
     });
+    _notifyChanged();
+  }
+
+  void _setValue(String key, dynamic value) {
+    _values[key] = value;
+    _notifyChanged();
+  }
+
+  void _notifyChanged() {
+    widget.onChanged?.call(
+      Map<String, dynamic>.unmodifiable(Map<String, dynamic>.from(_values)),
+    );
   }
 
   void _submit() {

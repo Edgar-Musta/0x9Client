@@ -33,6 +33,12 @@ dependencies:
   http: 1.2.2
   connectivity_plus: 6.0.5
 
+  # POS capture and documents
+  mobile_scanner: 5.2.3
+  esc_pos_utils_plus: 2.0.4
+  pdf: 3.11.1
+  printing: 5.13.4
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

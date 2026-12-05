@@ -2,7 +2,9 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../sync/sync_registry.dart';
+import 'daos/catalog_dao.dart';
 import 'daos/meta_dao.dart';
+import 'daos/sales_dao.dart';
 import 'daos/tenancy_dao.dart';
 import 'tables/catalog_tables.dart';
 import 'tables/meta_tables.dart';
@@ -61,7 +63,7 @@ part 'app_database.g.dart';
     SyncState,
     SyncGuard,
   ],
-  daos: [TenancyDao, MetaDao],
+  daos: [TenancyDao, MetaDao, CatalogDao, SalesDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase()

@@ -6,7 +6,7 @@ import '../core/blueprints/blueprint_models.dart';
 import '../core/db/app_database.dart';
 import '../core/providers/app_providers.dart';
 import '../features/onboarding/ui/onboarding_wizard.dart';
-import '../features/settings/ui/settings_home.dart';
+import '../features/home/home_shell.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -52,7 +52,7 @@ class AppRoot extends ConsumerWidget {
       ),
       data: (value) {
         if (value == null) return const OnboardingWizard();
-        return SettingsHome(tenant: value);
+        return const HomeShell();
       },
     );
   }

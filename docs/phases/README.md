@@ -21,6 +21,7 @@ only one repository is checked out, treat the other as a sibling.
 | --- | --- | --- |
 | 1 | [Foundation & meta-engines](phase-01-foundation.md) | Complete |
 | 2 | [Offline sync](phase-02-offline-sync.md) | Complete (verify on Codespaces) |
+| 3 | [Adaptive POS counter, payments & documents](phase-03-pos-counter.md) | Complete |
 
 ## Rules that never change
 

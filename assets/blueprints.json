@@ -275,6 +275,26 @@
               { "type": "text", "text": "{{tenant.name}}" }
             ]
           }
+        },
+
+        {
+          "kind": "kitchen_ticket",
+          "name": "Work Ticket",
+          "paper_size": "80mm",
+          "is_default": true,
+          "layout": {
+            "blocks": [
+              { "type": "header", "text": "{{order.unit_space}}", "subtitle": "{{order.number}}" },
+              { "type": "heading", "text": "{{order.stage}}" },
+              { "type": "meta_row", "label": "Placed", "value": "{{order.datetime}}" },
+              { "type": "meta_row", "label": "Staff", "value": "{{staff.name}}" },
+              { "type": "divider" },
+              { "type": "items_table", "show_amount": false, "labels": { "item": "Item", "quantity": "Qty" } },
+              { "type": "divider" },
+              { "type": "text", "text": "{{order.notes}}" },
+              { "type": "footer", "text": "{{tenant.name}}" }
+            ]
+          }
         }
       ]
     },

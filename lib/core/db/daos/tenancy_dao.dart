@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
@@ -104,5 +106,73 @@ class TenancyDao extends DatabaseAccessor<AppDatabase> with _$TenancyDaoMixin {
         updatedAt: Value(DateTime.now().toUtc()),
       ),
     );
+  }
+
+  /// Merges [changes] into the tenant's JSON settings without dropping keys set
+  /// by another screen. A null value removes the key.
+  Future<void> mergeSettings(
+    String tenantId,
+    Map<String, Object?> changes,
+  ) async {
+    final tenant = await getTenant();
+    if (tenant == null || tenant.id != tenantId) {
+      throw StateError('That business no longer exists.');
+    }
+    final current = _decode(tenant.settings);
+    for (final entry in changes.entries) {
+      if (entry.value == null) {
+        current.remove(entry.key);
+      } else {
+        current[entry.key] = entry.value;
+      }
+    }
+    await (update(tenants)..where((t) => t.id.equals(tenantId))).write(
+      TenantsCompanion(
+        settings: Value(jsonEncode(current)),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  Future<void> mergeBranchSettings(
+    String branchId,
+    Map<String, Object?> changes,
+  ) async {
+    final branch = await (select(branches)
+          ..where((b) => b.id.equals(branchId) & b.deletedAt.isNull()))
+        .getSingleOrNull();
+    if (branch == null) throw StateError('That branch no longer exists.');
+    final current = _decode(branch.settings);
+    for (final entry in changes.entries) {
+      if (entry.value == null) {
+        current.remove(entry.key);
+      } else {
+        current[entry.key] = entry.value;
+      }
+    }
+    await (update(branches)..where((b) => b.id.equals(branchId))).write(
+      BranchesCompanion(
+        settings: Value(jsonEncode(current)),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  Future<AppUser?> getUser(String id) {
+    return (select(users)
+          ..where((u) => u.id.equals(id) & u.deletedAt.isNull()))
+        .getSingleOrNull();
+  }
+
+  static Map<String, Object?> _decode(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return decoded.map((key, value) => MapEntry(key.toString(), value));
+      }
+    } on FormatException {
+      // A hand-edited or truncated settings blob must not brick the app.
+    }
+    return <String, Object?>{};
   }
 }

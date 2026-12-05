@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/providers/pos_providers.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../shared/ui/category_visuals.dart';
 import '../../../shared/ui/widgets.dart';
 import '../../settings/custom_fields/ui/custom_fields_screen.dart';
 import '../../settings/documents/ui/document_templates_screen.dart';
 import '../../settings/payments/ui/payments_pricing_screen.dart';
+import '../../settings/printing/printing_settings_screen.dart';
 import '../../settings/profile/ui/business_profile_screen.dart';
 import '../../settings/sync/ui/cloud_sync_screen.dart';
 import '../../settings/terminology/ui/terminology_screen.dart';
@@ -160,6 +162,17 @@ class SettingsHome extends ConsumerWidget {
                           '$taxCount tax${taxCount == 1 ? '' : 's'}',
                       onTap: () =>
                           _open(context, const PaymentsPricingScreen()),
+                    ),
+                    _EngineCard(
+                      icon: Icons.print_outlined,
+                      title: 'Printing & till',
+                      description:
+                          'Receipt paper, a network thermal printer, barcode '
+                          'labels, loyalty value and stock tolerance.',
+                      meta: '${ref.watch(tenantSettingsProvider).printerPaper} · '
+                          '${ref.watch(tenantSettingsProvider).printerMode == 'network' ? 'Network' : 'System'}',
+                      onTap: () =>
+                          _open(context, const PrintingSettingsScreen()),
                     ),
                     _EngineCard(
                       icon: Icons.storefront_outlined,
@@ -441,7 +454,7 @@ class _FoundationFooter extends StatelessWidget {
                   ),
                   const SizedBox(width: 7),
                   const Text(
-                    'PHASE 2 · OFFLINE SYNC',
+                    'PHASE 3 · ADAPTIVE COUNTER',
                     style: TextStyle(
                       color: Color(0xFF9AA4B2),
                       fontSize: 10.5,
@@ -453,7 +466,7 @@ class _FoundationFooter extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Cloud sync is live.',
+                'The counter is live.',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
@@ -463,9 +476,9 @@ class _FoundationFooter extends StatelessWidget {
               ),
               const SizedBox(height: 5),
               const Text(
-                'Local commits replay to the cloud in the background and pulls '
-                'reconcile every device. Sales, products and stock flow through '
-                'these same engines in the next phases.',
+                'Sales, split payments, refunds, the workflow board, shifts and '
+                'every document now run on the same offline-first ledger. Stock '
+                'and payments commit locally and sync in the background.',
                 style: TextStyle(
                   color: Color(0xFFB8C0CC),
                   fontSize: 12.5,
